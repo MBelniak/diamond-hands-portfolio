@@ -11,7 +11,6 @@ import {
   StockMarketData,
   XlsxColumn,
 } from "../types";
-import { AbstractRedisClient } from "../redis";
 import {
   CASH_EVENT,
   CASH_DEPOSIT,
@@ -36,7 +35,6 @@ import { User } from "@clerk/nextjs/server";
 import { BenchmarkIndex } from "@/lib/benchmarks";
 import { applyReciprocalSplits, getStockMarketData } from "@/lib/market-data/marketData";
 import { getRatesForDate } from "@/lib/exchange-rates/rateWindows";
-import iocContainer from "@/iocContainer";
 
 if (!process.env.REDIS_URL) {
   throw new Error(
@@ -189,7 +187,6 @@ export async function uploadPortfolioData(
   selectedPortfolio: PortfolioCurrency,
   xlsxArrayBuffer: ArrayBuffer,
 ): Promise<void> {
-  await iocContainer.get(AbstractRedisClient).initialize();
   const events = parsePortfolioEvents(xlsxArrayBuffer);
   const existingEvents = await UserPortfolioRepository.getPortfolioFromDB(user, selectedPortfolio);
   const finalEvents = existingEvents ? mergePortfolioEvents(existingEvents, events) : events;
