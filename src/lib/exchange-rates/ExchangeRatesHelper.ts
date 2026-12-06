@@ -1,6 +1,6 @@
 import { ExchangeRates } from "../types";
 import { PortfolioCurrency } from "../types";
-import { AbstractRedisClient } from "@/lib/redis";
+import { AbstractCacheClient } from "@/lib/redis";
 import iocContainer from "@/iocContainer";
 import { getRateWindows, RateWindow } from "@/lib/exchange-rates/rateWindows";
 
@@ -23,7 +23,7 @@ export class ExchangeRatesHelper {
     { cacheOnly = false }: { cacheOnly?: boolean } = {},
   ): Promise<ExchangeRates> {
     const now = new Date();
-    const redisClient = iocContainer.get<AbstractRedisClient>(AbstractRedisClient);
+    const redisClient = iocContainer.get<AbstractCacheClient>(AbstractCacheClient);
     const quoteCurrencies = Array.from(
       new Set(
         Array.from(currencies)

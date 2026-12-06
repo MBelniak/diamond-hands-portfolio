@@ -8,7 +8,7 @@ import {
   TickerMarketData,
   TickerQuote,
 } from "@/lib/types";
-import { AbstractRedisClient } from "@/lib/redis";
+import { AbstractCacheClient } from "@/lib/redis";
 import { convertToCurrency, getPricesFromTickerQuote } from "@/lib/xlsx-parser/utils";
 import { formatDate } from "@/lib/utils";
 import { YahooAPIHelper } from "@/lib/yahoo-api/YahooAPIHelper";
@@ -147,7 +147,7 @@ async function fetchStockClosePriceRange(symbol: string, startDate: Date): Promi
  * Returns prices in each stock's original currency, from the Redis cache or Yahoo. Tickers without data are omitted.
  */
 async function getRawStockMarketData(tickers: Iterable<StockTicker>): Promise<StockMarketData> {
-  const redis = iocContainer.get<AbstractRedisClient>(AbstractRedisClient);
+  const redis = iocContainer.get<AbstractCacheClient>(AbstractCacheClient);
   const stockMarketData: StockMarketData = {};
 
   await Promise.all(
