@@ -8,13 +8,11 @@ import {
   TickerMarketData,
   TickerQuote,
 } from "@/lib/types";
-import { AbstractCacheClient } from "@/lib/redis";
 import { convertToCurrency, getPricesFromTickerQuote } from "@/lib/xlsx-parser/utils";
 import { formatDate } from "@/lib/utils";
 import { YahooAPIHelper } from "@/lib/yahoo-api/YahooAPIHelper";
 import { ExchangeRatesHelper } from "@/lib/exchange-rates/ExchangeRatesHelper";
 import { getRatesForDate } from "@/lib/exchange-rates/rateWindows";
-import iocContainer from "@/iocContainer";
 
 /** Market data is fetched from this date on, for every ticker. */
 const MARKET_DATA_START_DATE = new Date(2022, 0, 0);
@@ -144,25 +142,18 @@ async function fetchStockClosePriceRange(symbol: string, startDate: Date): Promi
 }
 
 /**
- * Returns prices in each stock's original currency, from the Redis cache or Yahoo. Tickers without data are omitted.
+ * Returns prices in each stock's original currency, fetched from Yahoo. Tickers without data are omitted.
  */
 async function getRawStockMarketData(tickers: Iterable<StockTicker>): Promise<StockMarketData> {
-  const redis = iocContainer.get<AbstractCacheClient>(AbstractCacheClient);
   const stockMarketData: StockMarketData = {};
 
   await Promise.all(
     Array.from(tickers).map(async (ticker) => {
-      let marketData = await redis.getCachedMarketData(ticker, MARKET_DATA_START_DATE);
-      if (marketData === null) {
-        marketData = await fetchStockClosePriceRange(ticker, MARKET_DATA_START_DATE);
-        if (marketData) {
-          await redis.cacheMarketData(ticker, MARKET_DATA_START_DATE, marketData);
-        } else {
-          console.warn(`No market data found for symbol: ${ticker}`);
-        }
-      }
+      const marketData = await fetchStockClosePriceRange(ticker, MARKET_DATA_START_DATE);
       if (marketData) {
         stockMarketData[ticker] = marketData;
+      } else {
+        console.warn(`No market data found for symbol: ${ticker}`);
       }
     }),
   );
@@ -196,9 +187,8 @@ const convertMarketDataToCurrency = (
 export async function getStockMarketData(
   tickers: Iterable<StockTicker>,
   portfolioCurrency: PortfolioCurrency,
-  { cacheOnlyExchangeRates = false }: { cacheOnlyExchangeRates?: boolean } = {},
 ): Promise<{ stockMarketData: StockMarketData; exchangeRates: ExchangeRates }> {
-  // Fresh objects either way (parsed from the cache or just fetched), so converting them in place is safe
+  // Freshly fetched objects, so converting them in place is safe
   const stockMarketData = await getRawStockMarketData(tickers);
 
   const currencies = new Set(
@@ -208,7 +198,7 @@ export async function getStockMarketData(
   );
 
   const exchangeRates = await new ExchangeRatesHelper()
-    .getExchangeRates(currencies, portfolioCurrency, MARKET_DATA_START_DATE, { cacheOnly: cacheOnlyExchangeRates })
+    .getExchangeRates(currencies, portfolioCurrency, MARKET_DATA_START_DATE)
     .catch((error) => {
       console.error("Failed to get exchange rates:", error);
       return {} as ExchangeRates;
@@ -219,14 +209,11 @@ export async function getStockMarketData(
   return { stockMarketData, exchangeRates };
 }
 
-/**
- * Market data of a single ticker. Exchange rates come from the cache only (warmed by `/api/portfolio`), so that the
- * asset chart's requests never hit the rate-limited exchange rates API.
- */
+/** Market data of a single ticker. */
 export async function getTickerMarketData(
   ticker: StockTicker,
   portfolioCurrency: PortfolioCurrency,
 ): Promise<TickerMarketData | null> {
-  const { stockMarketData } = await getStockMarketData([ticker], portfolioCurrency, { cacheOnlyExchangeRates: true });
+  const { stockMarketData } = await getStockMarketData([ticker], portfolioCurrency);
   return stockMarketData[ticker] ?? null;
 }

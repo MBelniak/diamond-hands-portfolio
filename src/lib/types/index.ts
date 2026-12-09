@@ -23,14 +23,6 @@ export type ISODateTimeString = string;
 export type StockTicker = string;
 export type Currency = string;
 export type ExchangeRates = Record<ISODateString, Record<Currency, number>>;
-/** One currency pair's rates over one fetch window (see `getRateWindows`), as cached in Redis. */
-export type CachedExchangeRates = {
-  rates: ExchangeRates;
-  /** The window had ended when it was fetched, so the rates are final */
-  complete: boolean;
-  fetchedAt: ISODateTimeString;
-};
-
 export type BenchmarkData = {
   /** `volume` counts units bought with every deposit; `stockVolumeSold` the units sold to mirror withdrawals */
   stock: Stock;

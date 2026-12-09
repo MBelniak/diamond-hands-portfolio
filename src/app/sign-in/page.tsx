@@ -1,5 +1,5 @@
 "use client";
-import { SignIn } from "@clerk/nextjs";
+import { SignIn } from "@clerk/clerk-react";
 import { useEffect } from "react";
 
 import { portfolioDataDB } from "@/client/indexedDB/portfolioDataDB";
@@ -15,7 +15,7 @@ export default function Page() {
 
   return (
     <div className={"flex flex-col justify-center items-center gap-6 min-h-screen light-gradient dark:dark-gradient"}>
-      <SignIn />
+      <SignIn routing="hash" />
       <TryDemoMode />
     </div>
   );

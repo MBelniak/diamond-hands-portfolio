@@ -10,8 +10,7 @@ export type RateWindow = {
 };
 
 /**
- * Splits the period from `startDate` until today into consecutive 365-day windows, each fetched and cached on its
- * own. Boundaries only depend on `startDate`, so every past window keeps its cache key.
+ * Splits the period from `startDate` until today into consecutive 365-day windows, each fetched on its own.
  */
 export function getRateWindows(startDate: Date, today: Date): RateWindow[] {
   const todayKey = formatDate(today);

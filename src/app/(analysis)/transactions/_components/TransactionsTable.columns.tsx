@@ -66,7 +66,11 @@ export const transactionColumns: ColumnDef<TransactionRow>[] = [
       const name = info.row.original.name;
       const badge = (
         <Badge variant="outline" className="text-xs">
-          <span role={"button"} className={"cursor-pointer"} onClick={() => router.push(`/assets/${ticker}`)}>
+          <span
+            role={"button"}
+            className={"cursor-pointer"}
+            onClick={() => router.push(`/assets/details?symbol=${encodeURIComponent(ticker)}`)}
+          >
             {ticker}
           </span>
         </Badge>

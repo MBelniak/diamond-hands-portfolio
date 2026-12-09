@@ -28,10 +28,7 @@ import {
   parseStockVolumeAndPriceFromComment,
   XlsxHelper,
 } from "@/lib/xlsx-parser/utils";
-import { mergePortfolioEvents } from "@/lib/xlsx-parser/mergePortfolioEvents";
 import { formatDate } from "@/lib/utils";
-import { UserPortfolioRepository } from "@/database/UserPortfolioRepository";
-import { User } from "@clerk/nextjs/server";
 import { BenchmarkIndex } from "@/lib/benchmarks";
 import { applyReciprocalSplits, getStockMarketData } from "@/lib/market-data/marketData";
 import { getRatesForDate } from "@/lib/exchange-rates/rateWindows";
@@ -126,7 +123,7 @@ export function getStockTickersFromEvents(events: PortfolioEvent[]): Set<string>
   return tickers;
 }
 
-const parsePortfolioEvents = (xlsxArrayBuffer: ArrayBuffer): PortfolioData["portfolioEvents"] => {
+export const parsePortfolioEvents = (xlsxArrayBuffer: ArrayBuffer): PortfolioData["portfolioEvents"] => {
   console.log("Parsing portfolio from xlsx file");
   const workbook = XLSX.read(new Uint8Array(xlsxArrayBuffer), { type: "array" });
   return {
@@ -176,17 +173,6 @@ const adjustEventPrices = (
   }
 };
 
-export async function uploadPortfolioData(
-  user: User,
-  selectedPortfolio: PortfolioCurrency,
-  xlsxArrayBuffer: ArrayBuffer,
-): Promise<void> {
-  const events = parsePortfolioEvents(xlsxArrayBuffer);
-  const existingEvents = await UserPortfolioRepository.getPortfolioFromDB(user, selectedPortfolio);
-  const finalEvents = existingEvents ? mergePortfolioEvents(existingEvents, events) : events;
-  await UserPortfolioRepository.savePortfolioToDB(finalEvents, user, selectedPortfolio);
-}
-
 /**
  * Prepares the user's events for the client: prices converted to the portfolio currency and split-adjusted.
  * Market data itself isn't included - the client fetches it from `/api/market-data` in a separate (bulk) request,
@@ -214,12 +200,4 @@ export async function buildPortfolioEventsResponse(
     portfolioEvents: events,
     tickers: Object.keys(stockMarketData).toSorted(),
   };
-}
-
-export async function getPortfolioEventsForUser(
-  user: User,
-  selectedPortfolio: PortfolioCurrency,
-): Promise<PortfolioEventsResponse | null> {
-  const userEvents = await UserPortfolioRepository.getPortfolioFromDB(user, selectedPortfolio);
-  return userEvents && buildPortfolioEventsResponse(userEvents, selectedPortfolio);
 }

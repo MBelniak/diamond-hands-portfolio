@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { SignedIn, SignedOut, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { SignedIn, SignedOut, SignInButton, SignUpButton, UserButton } from "@clerk/clerk-react";
 import { SettingsDropdownMenu } from "@/components/settings/SettingsDropdownMenu";
 import { FileUploadButton } from "./FileUploadButton";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -9,15 +9,11 @@ import { Button } from "@/components/ui/button";
 import { LogIn, LogOut, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-export const MainHeader = ({
-  withSidebar = false,
-  initialDemoMode,
-}: {
-  withSidebar?: boolean;
-  initialDemoMode?: boolean;
-}) => {
+export const MainHeader = ({ withSidebar = false }: { withSidebar?: boolean }) => {
   const { demoMode: storeDemoMode, setDemoMode } = useStore();
-  const [demoMode, setDemoModeState] = useState(initialDemoMode ?? storeDemoMode);
+  // Starts as `false` like the prerendered HTML (no cookies at build time), then follows the store, to avoid a
+  // hydration mismatch.
+  const [demoMode, setDemoModeState] = useState(false);
   const router = useRouter();
 
   useEffect(() => {

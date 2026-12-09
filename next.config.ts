@@ -2,10 +2,12 @@ import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Static files only (S3 + CloudFront): no server to render pages or optimize images at request time.
+  output: "export",
   images: {
+    unoptimized: true,
     remotePatterns: [{ protocol: "https", hostname: "img.logo.dev" }],
   },
-  output: 'standalone'
 };
 
 export default withSentryConfig(nextConfig, {

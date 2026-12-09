@@ -97,7 +97,7 @@ export function AssetsTable({ columns, data, totals }: AssetsDataTableProps) {
                   onClick={() => {
                     if (isLoading === false) {
                       setIsLoading(row.id);
-                      router.push("/assets/" + row.original.assetSymbol);
+                      router.push(`/assets/details?symbol=${encodeURIComponent(row.original.assetSymbol)}`);
                     }
                   }}
                 >

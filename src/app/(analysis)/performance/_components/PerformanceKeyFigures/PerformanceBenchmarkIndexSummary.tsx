@@ -67,7 +67,7 @@ export const PerformanceBenchmarkIndexSummary: React.FC<{
           <>
             If invested in
             <Link
-              href={`/assets/${selectedBenchmark}`}
+              href={`/assets/details?symbol=${encodeURIComponent(selectedBenchmark)}`}
               className="decoration-muted-foreground/60 hover:decoration-foreground underline underline-offset-4 transition-colors"
             >
               {benchmarkName}
@@ -82,9 +82,7 @@ export const PerformanceBenchmarkIndexSummary: React.FC<{
       />
       <CardContent className="flex flex-1 flex-col gap-6">
         <div className="flex flex-col gap-1.5">
-          <StatValue size="md">
-            {formatMoney(benchmarkValue, currencySymbol)}
-          </StatValue>
+          <StatValue size="md">{formatMoney(benchmarkValue, currencySymbol)}</StatValue>
           <p className="text-sm tabular-nums">
             <span className={getProfitLossClass(benchmarkProfitOrLoss)}>
               {formatMoney(returnOnBenchmark[TimePeriod.All].totalProfit, currencySymbol, { signed: true })} (

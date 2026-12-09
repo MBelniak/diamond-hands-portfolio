@@ -76,7 +76,7 @@ export const SidebarMenuContent = () => {
         <SidebarGroupContent>
           <SidebarMenu className="gap-1.5">
             {items.map((item) => {
-              // Asset detail pages (/assets/XYZ) keep "Assets" highlighted
+              // Asset detail pages (/assets/details?symbol=XYZ) keep "Assets" highlighted
               const isActive = pathname === item.url || pathname.startsWith(`${item.url}/`);
               return (
                 <SidebarMenuItem key={item.title}>

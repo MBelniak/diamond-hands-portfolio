@@ -8,7 +8,7 @@ import {
   Time,
 } from "lightweight-charts";
 import { getChartOptions } from "@/app/globals";
-import { ChartData } from "@/app/(analysis)/assets/[asset]/getChartData";
+import { ChartData } from "@/app/(analysis)/assets/details/getChartData";
 import { LocalTheme } from "@/client/hooks/useCurrentTheme";
 
 export const ASSET_CHART_CONTAINER_ID = "asset-chart-container";

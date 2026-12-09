@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { ClerkProvider } from "@clerk/nextjs";
+import { AuthProvider } from "@/app/_components/AuthProvider";
 import ReactQueryProviders from "@/app/_react-query/ReactQueryProviders";
 import React from "react";
-import { Analytics } from "@vercel/analytics/next";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -34,13 +33,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider afterSignOutUrl={"/sign-in"}>
+    <AuthProvider>
       <html lang="en">
-        <Analytics />
         <body className={`${geistSans.variable} ${geistMono.variable} antialiased overflow-x-hidden`}>
           <ReactQueryProviders>{children}</ReactQueryProviders>
         </body>
       </html>
-    </ClerkProvider>
+    </AuthProvider>
   );
 }

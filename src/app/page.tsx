@@ -1,26 +1,26 @@
-import React from "react";
+"use client";
+import React, { useEffect } from "react";
 import HomePage from "@/app/_components/HomePage";
-import { redirect } from "next/navigation";
-import { auth } from "@clerk/nextjs/server";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@clerk/clerk-react";
 import { MainHeader } from "@/app/_components/MainHeader";
-import { cookies } from "next/headers";
-import { DEMO_MODE_COOKIE_KEY } from "@/app/consts";
+import { useStore } from "@/lib/store";
 
-export default async function Page() {
-  const cookieStore = await cookies();
-  const demoMode = cookieStore.get(DEMO_MODE_COOKIE_KEY)?.value === "true";
+export default function Page() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const { demoMode } = useStore();
+  const router = useRouter();
 
-  if (!demoMode) {
-    const { isAuthenticated } = await auth();
-
-    if (!isAuthenticated) {
-      redirect("/sign-in");
+  // Only hides the UI: user data is protected by the API, which checks the token on every request.
+  useEffect(() => {
+    if (isLoaded && !isSignedIn && !demoMode) {
+      router.replace("/sign-in");
     }
-  }
+  }, [isLoaded, isSignedIn, demoMode, router]);
 
   return (
     <div className={"light-gradient dark:dark-gradient min-h-screen"}>
-      <MainHeader initialDemoMode={demoMode} />
+      <MainHeader />
       <section className={"flex-col h-full gap-8 p-8 flex items-center justify-center"}>
         <HomePage />
       </section>

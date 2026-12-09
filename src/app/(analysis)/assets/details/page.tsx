@@ -1,23 +1,32 @@
 "use client";
-import { useRouter } from "next/navigation";
-import React, { use, useEffect, useMemo, useState } from "react";
-import { ASSET_CHART_CONTAINER_ID } from "@/app/(analysis)/assets/[asset]/useAssetChart";
+import { useRouter, useSearchParams } from "next/navigation";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { ASSET_CHART_CONTAINER_ID } from "@/app/(analysis)/assets/details/useAssetChart";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { usePortfolioAnalysis } from "@/app/_react-query/usePortfolioAnalysis";
 import { useTickerOhlc } from "@/app/_react-query/useTickerOhlc";
 import { DiamondLoader } from "@/components/ui/DiamondLoader";
-import { ChartData, getChartData } from "@/app/(analysis)/assets/[asset]/getChartData";
+import { ChartData, getChartData } from "@/app/(analysis)/assets/details/getChartData";
 import { Spinner } from "@/components/ui/spinner";
 import { useStore } from "@/lib/store";
-import { useAssetChart } from "@/app/(analysis)/assets/[asset]/useAssetChart";
+import { useAssetChart } from "@/app/(analysis)/assets/details/useAssetChart";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
-export default function AssetChartPage({ params }: { params: Promise<{ asset: string }> }) {
-  const { asset } = use(params);
+// One prerendered page for every asset (tickers aren't known at build time): the symbol comes from `?symbol=`,
+// which is only readable in the browser - hence the Suspense boundary.
+export default function AssetChartPage() {
+  return (
+    <Suspense>
+      <AssetChart />
+    </Suspense>
+  );
+}
+
+function AssetChart() {
+  const assetSymbol = useSearchParams().get("symbol") ?? "";
   const { theme, chartType } = useStore();
-  const assetSymbol = decodeURIComponent(asset);
   const { data: portfolioAnalysis, error, isLoading: isAnalysisLoading } = usePortfolioAnalysis();
   const { data: ohlc, isLoading: isOhlcLoading } = useTickerOhlc(assetSymbol);
   const isLoading = isAnalysisLoading || isOhlcLoading;
