@@ -5,7 +5,7 @@ import { CIStack } from "../lib/ci-stack";
 
 describe("Infra Stack", () => {
   const app = new cdk.App();
-  const stack = new Infra.InfraStack(app, "InfraTest");
+  const stack = new Infra.InfraStack(app, "InfraTest", { stage: "prod" });
   const template = Template.fromStack(stack);
 
   test("S3 bucket has blocked public access", () => {
@@ -16,6 +16,12 @@ describe("Infra Stack", () => {
         IgnorePublicAcls: true,
         RestrictPublicBuckets: true,
       },
+    });
+  });
+
+  test("S3 bucket has Retain deletion policy", () => {
+    template.hasResource("AWS::S3::Bucket", {
+      DeletionPolicy: "Retain",
     });
   });
 
@@ -35,16 +41,51 @@ describe("CI stack", () => {
   const stack = new CIStack(app, "CITest");
   const template = Template.fromStack(stack);
 
-  test("Role trusts only GitHub OIDC tokens from this repo", () => {
+  test("Role trusts only GitHub OIDC tokens", () => {
     template.hasResourceProperties("AWS::IAM::Role", {
       AssumeRolePolicyDocument: {
         Statement: Match.arrayWith([
           Match.objectLike({
             Action: "sts:AssumeRoleWithWebIdentity",
-            Condition: {
+            Condition: Match.objectLike({
               StringEquals: { "token.actions.githubusercontent.com:aud": "sts.amazonaws.com" },
-              StringLike: { "token.actions.githubusercontent.com:sub": "repo:MBelniak/diamond-hands-portfolio:*" },
-            },
+            }),
+          }),
+        ]),
+      },
+    });
+  });
+
+  test("Dev Role trusts only GitHub OIDC tokens from this repo's refactor/aws branch", () => {
+    template.hasResourceProperties("AWS::IAM::Role", {
+      AssumeRolePolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Action: "sts:AssumeRoleWithWebIdentity",
+            Condition: Match.objectLike({
+              StringEquals: {
+                "token.actions.githubusercontent.com:sub":
+                  "repo:MBelniak/diamond-hands-portfolio:ref:refs/heads/refactor/aws",
+              },
+            }),
+          }),
+        ]),
+      },
+    });
+  });
+
+  test("Prod Role trusts only GitHub OIDC tokens from this repo's production environment", () => {
+    template.hasResourceProperties("AWS::IAM::Role", {
+      AssumeRolePolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Action: "sts:AssumeRoleWithWebIdentity",
+            Condition: Match.objectLike({
+              StringEquals: {
+                "token.actions.githubusercontent.com:sub":
+                  "repo:MBelniak/diamond-hands-portfolio:environment:production",
+              },
+            }),
           }),
         ]),
       },

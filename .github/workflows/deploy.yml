@@ -1,4 +1,4 @@
-name: Deploy dev
+name: Deploy
 
 on:
   push:
@@ -6,16 +6,16 @@ on:
   workflow_dispatch:
 
 permissions:
-  id-token: write # lets the job request a GitHub OIDC token for AWS
+  id-token: write # lets jobs request a GitHub OIDC token for AWS
   contents: read
 
 # Two CloudFormation updates of the same stack can't run at once.
 concurrency:
-  group: deploy-dev
+  group: deploy
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  deploy-dev:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -35,6 +35,13 @@ jobs:
       - run: cp .env.public .env.production
       - run: npm run build
 
+      # Build once: prod deploys exactly the files that passed on dev.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: out
+          retention-days: 7
+
       - run: npm ci
         working-directory: infra
       # Needs out/ from the build above (BucketDeployment synthesizes it as an asset).
@@ -43,7 +50,7 @@ jobs:
 
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ vars.AWS_DEV_DEPLOY_ROLE_ARN }}
           aws-region: eu-north-1
 
       - run: npx cdk deploy DiamondHands-dev --require-approval never --outputs-file outputs.json
@@ -51,4 +58,38 @@ jobs:
 
       - name: Smoke test
         working-directory: infra
-        run: curl -fsS -o /dev/null "$(jq -r '.["DiamondHands-dev"].SiteUrl' outputs.json)"
+        run: curl -fsS -o /dev/null -w "%{http_code} %{url_effective}\n" "$(jq -r '.["DiamondHands-dev"].SiteUrl' outputs.json)"
+
+  deploy-prod:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    # Waits for a required reviewer; also puts environment:production in the OIDC token's sub, which the prod role requires.
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: out
+
+      - run: npm ci
+        working-directory: infra
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_PROD_DEPLOY_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      - run: npx cdk deploy DiamondHands-prod --require-approval never --outputs-file outputs.json
+        working-directory: infra
+
+      - name: Smoke test
+        working-directory: infra
+        run: curl -fsS -o /dev/null -w "%{http_code} %{url_effective}\n" "$(jq -r '.["DiamondHands-prod"].SiteUrl' outputs.json)"

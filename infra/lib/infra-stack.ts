@@ -6,9 +6,14 @@ import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import * as s3deploy from "aws-cdk-lib/aws-s3-deployment";
 import * as path from "node:path";
 
+interface InfraStackProps extends cdk.StackProps {
+  stage: "dev" | "prod";
+}
+
 export class InfraStack extends cdk.Stack {
-  constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+  constructor(scope: Construct, id: string, props: InfraStackProps) {
     super(scope, id, props);
+    const isProd = props.stage === "prod";
 
     const rewrite = new cloudfront.Function(this, "RewriteHtml", {
       runtime: cloudfront.FunctionRuntime.JS_2_0,
@@ -27,8 +32,8 @@ export class InfraStack extends cdk.Stack {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       enforceSSL: true,
       encryption: s3.BucketEncryption.S3_MANAGED,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
-      autoDeleteObjects: true,
+      removalPolicy: isProd ? cdk.RemovalPolicy.RETAIN : cdk.RemovalPolicy.DESTROY,
+      autoDeleteObjects: !isProd,
     });
 
     const distribution = new cloudfront.Distribution(this, "SiteDistribution", {
