@@ -1,0 +1,50 @@
+name: Deploy dev
+
+on:
+  push:
+    branches: [refactor/aws]
+  workflow_dispatch:
+
+permissions:
+  id-token: write # lets the job request a GitHub OIDC token for AWS
+  contents: read
+
+# Two CloudFormation updates of the same stack can't run at once.
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            infra/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+
+      # Next.js doesn't read .env.public; the build needs the NEXT_PUBLIC_* values (same as the Dockerfile).
+      - run: cp .env.public .env.production
+      - run: npm run build
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      - run: npm ci
+        working-directory: infra
+      - run: npx cdk deploy DiamondHands-dev --require-approval never --outputs-file outputs.json
+        working-directory: infra
+
+      - name: Smoke test
+        working-directory: infra
+        run: curl -fsS -o /dev/null "$(jq -r '.["DiamondHands-dev"].SiteUrl' outputs.json)"
