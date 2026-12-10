@@ -10,6 +10,19 @@ export class InfraStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
+    const rewrite = new cloudfront.Function(this, "RewriteHtml", {
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      code: cloudfront.FunctionCode.fromInline(`
+        function handler(event) {
+          var request = event.request;
+          var uri = request.uri; 
+          if (uri !== "/" && !uri.includes(".")) {
+            request.uri = uri + ".html";
+          }
+          return request;
+        }`),
+    });
+
     const siteBucket = new s3.Bucket(this, "SiteBucket", {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       enforceSSL: true,
@@ -23,11 +36,16 @@ export class InfraStack extends cdk.Stack {
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(siteBucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        functionAssociations: [{ function: rewrite, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
       },
+      errorResponses: [
+        { httpStatus: 403, responseHttpStatus: 404, responsePagePath: "/404.html" },
+        { httpStatus: 404, responseHttpStatus: 404, responsePagePath: "/404.html" },
+      ],
     });
 
     new s3deploy.BucketDeployment(this, "DeploySite", {
-      sources: [s3deploy.Source.asset(path.join(__dirname, "../placeholder"))],
+      sources: [s3deploy.Source.asset(path.join(__dirname, "../../out"))],
       destinationBucket: siteBucket,
       distribution,
       distributionPaths: ["/*"],
