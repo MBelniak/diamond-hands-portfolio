@@ -3,6 +3,9 @@ import { Construct } from "constructs";
 import * as iam from "aws-cdk-lib/aws-iam";
 
 export class CIStack extends cdk.Stack {
+  public readonly ghDevRole: iam.Role;
+  public readonly ghProdRole: iam.Role;
+
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
@@ -16,7 +19,7 @@ export class CIStack extends cdk.Stack {
       resources: [`arn:aws:iam::${this.account}:role/cdk-hnb659fds-*`],
     });
 
-    const ghDevDeployRole = new iam.Role(this, "GithubDevDeployRole", {
+    this.ghDevRole = new iam.Role(this, "GithubDevDeployRole", {
       assumedBy: new iam.OpenIdConnectPrincipal(idpProvider, {
         StringEquals: { "token.actions.githubusercontent.com:aud": "sts.amazonaws.com" },
         StringLike: {
@@ -26,9 +29,9 @@ export class CIStack extends cdk.Stack {
       }),
     });
 
-    ghDevDeployRole.addToPolicy(policy);
+    this.ghDevRole.addToPolicy(policy);
 
-    const ghProdDeployRole = new iam.Role(this, "GithubProdDeployRole", {
+    this.ghProdRole = new iam.Role(this, "GithubProdDeployRole", {
       assumedBy: new iam.OpenIdConnectPrincipal(idpProvider, {
         StringEquals: { "token.actions.githubusercontent.com:aud": "sts.amazonaws.com" },
         StringLike: {
@@ -37,14 +40,14 @@ export class CIStack extends cdk.Stack {
       }),
     });
 
-    ghProdDeployRole.addToPolicy(policy);
+    this.ghProdRole.addToPolicy(policy);
 
     new cdk.CfnOutput(this, "DevRoleARN", {
-      value: ghDevDeployRole.roleArn,
+      value: this.ghDevRole.roleArn,
     });
 
     new cdk.CfnOutput(this, "ProdRoleARN", {
-      value: ghProdDeployRole.roleArn,
+      value: this.ghProdRole.roleArn,
     });
   }
 }
