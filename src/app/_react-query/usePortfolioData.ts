@@ -22,7 +22,9 @@ export const usePortfolioData = (): UseQueryResult<PortfolioData> => {
 
       const params = new URLSearchParams();
       params.set("selectedPortfolio", selectedPortfolio);
-      const res = await fetch("/api/portfolio?" + params.toString(), { signal });
+      // Demo events are pregenerated next to the market data; users' portfolios come from the API (phase 5).
+      const url = demoMode ? `/market/demo/${selectedPortfolio}.json` : "/api/portfolio?" + params.toString();
+      const res = await fetch(url, { signal });
 
       if (!res.ok) throw new Error("Failed to fetch portfolio");
 
@@ -31,7 +33,7 @@ export const usePortfolioData = (): UseQueryResult<PortfolioData> => {
         throw new Error("Portfolio does not exist for this user");
       }
 
-      // Market data isn't user-specific, so it comes from a separate endpoint, in one bulk request
+      // Market data isn't user-specific, so it comes from the shared pregenerated files
       const stockMarketData = await fetchStockMarketData(portfolioEventsResponse.tickers, selectedPortfolio, signal);
       const portfolioData: PortfolioData = {
         portfolioEvents: portfolioEventsResponse.portfolioEvents,

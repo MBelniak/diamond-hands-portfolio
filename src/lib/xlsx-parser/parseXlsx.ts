@@ -175,12 +175,14 @@ const adjustEventPrices = (
 
 /**
  * Prepares the user's events for the client: prices converted to the portfolio currency and split-adjusted.
- * Market data itself isn't included - the client fetches it from `/api/market-data` in a separate (bulk) request,
+ * Market data itself isn't included - the client fetches it from the pregenerated `/market/...` files,
  * since it doesn't depend on the user.
  */
 export async function buildPortfolioEventsResponse(
   eventsInput: PortfolioEvents,
   portfolioCurrency: PortfolioCurrency,
+  // Pass when the caller already fetched it for the same tickers, to skip a second round of Yahoo requests.
+  marketData?: Awaited<ReturnType<typeof getStockMarketData>>,
 ): Promise<PortfolioEventsResponse | null> {
   const events = structuredClone(eventsInput) as PortfolioEvents;
 
@@ -191,8 +193,7 @@ export async function buildPortfolioEventsResponse(
 
   const stockTickers = new Set([...getStockTickersFromEvents(allEvents), ...Object.values(BenchmarkIndex)]);
 
-  // Also warms the market data and exchange rates caches before the client asks for each ticker
-  const { stockMarketData, exchangeRates } = await getStockMarketData(stockTickers, portfolioCurrency);
+  const { stockMarketData, exchangeRates } = marketData ?? (await getStockMarketData(stockTickers, portfolioCurrency));
 
   adjustEventPrices(events, exchangeRates, stockMarketData, portfolioCurrency);
 

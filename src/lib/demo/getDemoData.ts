@@ -3,8 +3,11 @@ import demoPortfolioEvents from "@/lib/demo-data.json";
 import { PortfolioCurrency, PortfolioEvents, StockTicker } from "@/lib/types";
 import { BenchmarkIndex } from "@/lib/benchmarks";
 
-export async function getDemoPortfolioData(currency: PortfolioCurrency) {
-  return await buildPortfolioEventsResponse(demoPortfolioEvents as PortfolioEvents, currency);
+export async function getDemoPortfolioData(
+  currency: PortfolioCurrency,
+  marketData?: Parameters<typeof buildPortfolioEventsResponse>[2],
+) {
+  return await buildPortfolioEventsResponse(demoPortfolioEvents as PortfolioEvents, currency, marketData);
 }
 
 let demoTickers: Set<StockTicker> | null = null;

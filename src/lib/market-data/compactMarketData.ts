@@ -26,7 +26,7 @@ export function getSessionSplitFactor(splits: Split[] | undefined, sessionDate: 
 
 /**
  * Rebuilds the per-date quote maps the portfolio analysis works on from the compact (columnar, close-only)
- * representation served by `/api/market-data`. The as-traded (unadjusted) prices are derived from the
+ * representation served from `/market/{CCY}/{TICKER}.json`. The as-traded (unadjusted) prices are derived from the
  * split-adjusted ones, so only one series needs to go over the wire.
  */
 export function expandTickerMarketData(compact: CompactTickerMarketData): TickerMarketData {

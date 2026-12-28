@@ -4,7 +4,8 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "lib": [
-      "es2022"
+      "es2023",
+      "dom"
     ],
     "declaration": true,
     "strict": true,
@@ -25,6 +26,9 @@
       "./node_modules/@types"
     ],
     "noEmit": true,
+    "paths": {
+      "@/*": ["../src/*"]
+    },
     "isolatedModules": true,
     "types": [
       "jest",

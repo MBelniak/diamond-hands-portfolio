@@ -32,8 +32,8 @@ describe("Infra Stack", () => {
     });
   });
 
-  test("CloudFront has exactly one origin access control", () => {
-    template.resourceCountIs("AWS::CloudFront::OriginAccessControl", 1);
+  test("CloudFront has exactly two origin access controls", () => {
+    template.resourceCountIs("AWS::CloudFront::OriginAccessControl", 2);
   });
 });
 

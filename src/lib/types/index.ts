@@ -172,7 +172,7 @@ export type TickerMarketData = {
 };
 
 /**
- * Wire format of one ticker in `POST /api/market-data/{portfolioCurrency}`: columnar, close-only, split-adjusted
+ * Wire format of `/market/{portfolioCurrency}/{ticker}.json`: columnar, close-only, split-adjusted
  * prices converted to the portfolio currency.
  * Expanded back into `TickerMarketData` on the client (see `expandTickerMarketData`).
  */
@@ -191,7 +191,7 @@ export type CompactTickerMarketData = {
   close: (number | null)[];
 };
 
-/** Wire format of `/api/market-data/{portfolioCurrency}/{ticker}/ohlc`: split-adjusted daily candles. */
+/** Wire format of `/market/{portfolioCurrency}/{ticker}.ohlc.json`: split-adjusted daily candles. */
 export type TickerOhlcData = {
   ticker: StockTicker;
   portfolioCurrency: PortfolioCurrency;
