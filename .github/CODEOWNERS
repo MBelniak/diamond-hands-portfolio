@@ -1,0 +1,3 @@
+# Changes here can deploy to AWS with admin rights (CI role -> CDK bootstrap roles), so they need the owner's review.
+/.github/ @MBelniak
+/infra/ @MBelniak
